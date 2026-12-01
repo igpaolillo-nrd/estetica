@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { FichaClienta } from '../actions/puntos-actions';
@@ -9,6 +8,7 @@ import { RegistrarVisita, type Servicio } from './registrar-visita';
 import { CanjearPremio, type Premio } from './canjear-premio';
 import { puntos } from './formato';
 import { premioEnVista } from './premio-cercano';
+import { VolverAlMostrador } from './volver-mostrador';
 
 type Modo = 'inicio' | 'visita' | 'canje';
 
@@ -50,6 +50,7 @@ export function FichaMostrador({
 
   return (
     <div className="pila">
+      <VolverAlMostrador />
       <section className="tarjeta">
         <h1>{ficha.nombre}</h1>
         <p className="suave" style={{ margin: '4px 0 0' }}>
@@ -110,9 +111,6 @@ export function FichaMostrador({
               </button>
             </>
           )}
-          <Link href="/" className="boton secundario">
-            Buscar otra clienta
-          </Link>
         </>
       )}
 

@@ -14,6 +14,7 @@ import {
 } from '../actions/catalogo-actions';
 import type { Resultado } from '../actions/resultado';
 import { puntos } from './formato';
+import { VolverAlMostrador } from './volver-mostrador';
 
 type Item = { id: string; nombre: string; puntos: number };
 
@@ -30,6 +31,7 @@ export function EditorCatalogo({
 }) {
   return (
     <div className="pila">
+      <VolverAlMostrador />
       <h1>Servicios y premios</h1>
       <p className="suave" style={{ margin: 0 }}>
         Cargá lo que se hace en el local y un premio. Después, en la ficha, se eligen con un toque.

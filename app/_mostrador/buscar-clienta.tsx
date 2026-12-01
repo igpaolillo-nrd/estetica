@@ -182,7 +182,7 @@ export function BuscarClienta({
   );
 }
 
-function AltaRapida({
+export function AltaRapida({
   inicial,
   onCancelar,
   onCreada,
@@ -204,6 +204,9 @@ function AltaRapida({
 
   return (
     <form action={guardar} className="pila">
+      <button type="button" className="boton secundario" onClick={onCancelar} disabled={guardando}>
+        Volver al mostrador
+      </button>
       <h1>Nueva clienta</h1>
       <label className="campo">
         Nombre y apellido
@@ -224,8 +227,8 @@ function AltaRapida({
           name="telefono"
           type="tel"
           inputMode="tel"
+          autoComplete="tel"
           defaultValue={inicial.telefono}
-          autoComplete="off"
           required
           maxLength={20}
           autoFocus={Boolean(inicial.nombre) && !inicial.telefono}
@@ -235,7 +238,15 @@ function AltaRapida({
         <span>
           DNI <span className="ayuda">(opcional)</span>
         </span>
-        <input name="dni" inputMode="numeric" defaultValue={inicial.dni} autoComplete="off" maxLength={12} />
+        <input
+          name="dni"
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          autoComplete="off"
+          defaultValue={inicial.dni}
+          maxLength={12}
+        />
       </label>
 
       {error && (
@@ -246,9 +257,6 @@ function AltaRapida({
 
       <button type="submit" className="boton" disabled={guardando}>
         {guardando ? 'Guardando…' : 'Guardar y abrir ficha'}
-      </button>
-      <button type="button" className="boton secundario" onClick={onCancelar} disabled={guardando}>
-        Volver a buscar
       </button>
     </form>
   );

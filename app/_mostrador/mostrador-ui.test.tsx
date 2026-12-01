@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { BuscarClienta } from './buscar-clienta';
+import { AltaRapida, BuscarClienta } from './buscar-clienta';
 import { FichaMostrador } from './ficha-mostrador';
 import { EditorCatalogo } from './editor-catalogo';
 
@@ -93,5 +93,36 @@ describe('mostrador, marcado inicial', () => {
     expect(html).toContain('Agregar premio');
     expect(html).toContain('Puntos que suma');
     expect(html).toContain('Puntos que cuesta');
+    expect(html).toContain('Volver al mostrador');
+    expect(html.indexOf('Volver al mostrador')).toBeLessThan(html.indexOf('Agregar servicio'));
+    expect(html).toContain('href="/"');
+  });
+
+  it('la ficha vuelve al mostrador sin usar el Atrás del navegador', () => {
+    const html = renderToStaticMarkup(
+      <FichaMostrador
+        ficha={ficha}
+        servicios={{ ok: true, data: [] }}
+        premios={{ ok: true, data: [] }}
+      />
+    );
+    expect(html).toContain('Volver al mostrador');
+    expect(html).toContain('href="/"');
+    expect(html.indexOf('Volver al mostrador')).toBeLessThan(html.indexOf('Ana López'));
+  });
+
+  it('el alta de clienta vuelve al mostrador y pide teclado de teléfono y de DNI', () => {
+    const html = renderToStaticMarkup(
+      <AltaRapida
+        inicial={{ nombre: '', telefono: '', dni: '' }}
+        onCancelar={() => undefined}
+        onCreada={() => undefined}
+      />
+    );
+    expect(html.indexOf('Volver al mostrador')).toBeLessThan(html.indexOf('Teléfono'));
+    expect(html).toContain('type="tel"');
+    expect(html).toMatch(/inputMode="tel"/i);
+    expect(html).toMatch(/inputMode="numeric"/i);
+    expect(html).toContain('pattern="[0-9]*"');
   });
 });
