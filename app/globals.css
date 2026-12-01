@@ -235,6 +235,19 @@ a {
   color: var(--suave);
 }
 
+.barra {
+  height: 14px;
+  background: #e4e1dc;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.barra > span {
+  display: block;
+  height: 100%;
+  background: var(--primario);
+}
+
 .cuenta {
   display: grid;
   grid-template-columns: 1fr auto;

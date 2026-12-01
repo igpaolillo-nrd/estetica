@@ -6,8 +6,10 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import {
   buscarClientasAction,
   crearClienteAction,
+  type ClientaReciente,
   type ClientaResumen,
 } from '../actions/catalogo-actions';
+import { cuando } from './formato';
 
 const ESPERA_MS = 300;
 
@@ -29,8 +31,20 @@ function precarga(texto: string): { nombre: string; telefono: string; dni: strin
   return { nombre: t, telefono: '', dni: '' };
 }
 
-/** Buscador por nombre, teléfono o DNI, con alta rápida si no aparece. */
-export function BuscarClienta() {
+/** Buscador por nombre, teléfono o DNI, con las últimas clientas a la vista. */
+export function BuscarClienta({
+  recientes,
+  errorRecientes,
+  errorCatalogo,
+  hayServicios,
+  hayPremios,
+}: {
+  recientes: ClientaReciente[];
+  errorRecientes: string | null;
+  errorCatalogo: string | null;
+  hayServicios: boolean;
+  hayPremios: boolean;
+}) {
   const router = useRouter();
   const [texto, setTexto] = useState('');
   const [busqueda, setBusqueda] = useState<Busqueda>({ estado: 'inicial' });
@@ -63,8 +77,22 @@ export function BuscarClienta() {
     );
   }
 
+  const mostrandoBusqueda = busqueda.estado !== 'inicial';
+
   return (
     <div className="pila">
+      {errorCatalogo && (
+        <p className="mensaje error" role="alert">
+          {errorCatalogo}
+        </p>
+      )}
+      {!errorCatalogo && !hayServicios && (
+        <p className="mensaje aviso">Para anotar una visita, primero cargá un servicio.</p>
+      )}
+      {!errorCatalogo && hayServicios && !hayPremios && (
+        <p className="mensaje aviso">Todavía no hay premios. Podés cargar uno cuando quieras.</p>
+      )}
+
       <label className="campo">
         Buscar clienta
         <input
@@ -76,7 +104,6 @@ export function BuscarClienta() {
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="search"
-          autoFocus
         />
       </label>
 
@@ -111,6 +138,36 @@ export function BuscarClienta() {
           </ul>
         ))}
 
+      {!mostrandoBusqueda && (
+        <section className="pila">
+          <h2>Últimas clientas</h2>
+          {errorRecientes && (
+            <p className="mensaje error" role="alert">
+              {errorRecientes}
+            </p>
+          )}
+          {!errorRecientes && recientes.length === 0 && (
+            <p className="suave" style={{ margin: 0 }}>
+              Cuando des de alta a alguien, queda acá.
+            </p>
+          )}
+          {recientes.map((c) => (
+            <Link key={c.id} href={`/clientas/${c.id}`} className="opcion">
+              <span>
+                <span className="nombre">{c.nombre}</span>
+                <br />
+                <span className="detalle">
+                  Tel. {c.telefono}
+                  {' · '}
+                  {c.ultimaVisita ? cuando(c.ultimaVisita) : 'Sin visita'}
+                </span>
+              </span>
+              <span aria-hidden="true">›</span>
+            </Link>
+          ))}
+        </section>
+      )}
+
       <button
         type="button"
         className={busqueda.estado === 'listo' && busqueda.clientas.length === 0 ? 'boton' : 'boton secundario'}
@@ -118,6 +175,9 @@ export function BuscarClienta() {
       >
         + Nueva clienta
       </button>
+      <Link href="/catalogo" className="boton secundario">
+        Servicios y premios
+      </Link>
     </div>
   );
 }

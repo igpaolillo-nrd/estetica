@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { canjearPremioAction } from '../actions/puntos-actions';
 import type { Resultado } from '../actions/resultado';
@@ -31,11 +32,17 @@ export function CanjearPremio({
   const [guardando, iniciar] = useTransition();
 
   if (!premios.ok || premios.data.length === 0) {
+    const vacio = premios.ok;
     return (
       <div className="pila">
-        <p className="mensaje error" role="alert">
-          {premios.ok ? 'No hay premios activos cargados.' : premios.error}
+        <p className={vacio ? 'mensaje aviso' : 'mensaje error'} role={vacio ? undefined : 'alert'}>
+          {vacio ? 'No hay premios cargados.' : premios.error}
         </p>
+        {vacio && (
+          <Link href="/catalogo" className="boton">
+            Cargar premios
+          </Link>
+        )}
         <button type="button" className="boton secundario" onClick={onCancelar}>
           Volver
         </button>

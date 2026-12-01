@@ -8,6 +8,7 @@ import type { Resultado } from '../actions/resultado';
 import { RegistrarVisita, type Servicio } from './registrar-visita';
 import { CanjearPremio, type Premio } from './canjear-premio';
 import { puntos } from './formato';
+import { premioEnVista } from './premio-cercano';
 
 type Modo = 'inicio' | 'visita' | 'canje';
 
@@ -44,6 +45,9 @@ export function FichaMostrador({
     router.refresh();
   };
 
+  const meta = premios.ok ? premioEnVista(saldo, premios.data) : null;
+  const puedeCanjear = meta?.alcanza === true;
+
   return (
     <div className="pila">
       <section className="tarjeta">
@@ -56,6 +60,28 @@ export function FichaMostrador({
           <span className="numero">{saldo}</span>
           <span className="etiqueta">{Math.abs(saldo) === 1 ? 'punto' : 'puntos'} disponibles</span>
         </div>
+        {meta &&
+          (meta.alcanza ? (
+            <p className="mensaje ok" role="status">
+              Ya le alcanza para «{meta.nombre}».
+            </p>
+          ) : (
+            <div className="pila">
+              <p className="suave" style={{ margin: 0 }}>
+                Le faltan {puntos(meta.faltan)} para «{meta.nombre}».
+              </p>
+              <div
+                className="barra"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={meta.porcentaje}
+                aria-label={`Progreso hacia ${meta.nombre}`}
+              >
+                <span style={{ width: `${meta.porcentaje}%` }} />
+              </div>
+            </div>
+          ))}
       </section>
 
       {modo === 'inicio' && (
@@ -65,12 +91,25 @@ export function FichaMostrador({
               {aviso}
             </p>
           )}
-          <button type="button" className="boton" onClick={() => setModo('visita')}>
-            Registrar visita
-          </button>
-          <button type="button" className="boton secundario" onClick={() => setModo('canje')}>
-            Canjear premio
-          </button>
+          {puedeCanjear ? (
+            <>
+              <button type="button" className="boton" onClick={() => setModo('canje')}>
+                Canjear premio
+              </button>
+              <button type="button" className="boton secundario" onClick={() => setModo('visita')}>
+                Registrar visita
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="boton" onClick={() => setModo('visita')}>
+                Registrar visita
+              </button>
+              <button type="button" className="boton secundario" onClick={() => setModo('canje')}>
+                Canjear premio
+              </button>
+            </>
+          )}
           <Link href="/" className="boton secundario">
             Buscar otra clienta
           </Link>
