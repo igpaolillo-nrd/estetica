@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { ordenarRecientes } from './recientes';
 
-const ana = { id: 'a', nombre: 'Ana', telefono: '111', dni: null };
-const bea = { id: 'b', nombre: 'Bea', telefono: '222', dni: '30111222' };
-const clo = { id: 'c', nombre: 'Clo', telefono: '333', dni: null };
+const ana = { id: 'a', nombre: 'Ana', telefono: '111' };
+const bea = { id: 'b', nombre: 'Bea', telefono: '222' };
+const clo = { id: 'c', nombre: 'Clo', telefono: '333' };
 
 describe('ordenarRecientes', () => {
   it('pone primero la visita más nueva y no repite a la clienta', () => {

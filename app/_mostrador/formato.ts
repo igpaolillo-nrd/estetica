@@ -1,4 +1,26 @@
+const MESES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+
 /** Formatos compartidos de la UI de mostrador. */
+
+/** "15 de marzo". Sin año. */
+export function cumple(dia: number, mes: number): string {
+  const nombre = MESES[mes - 1];
+  if (!nombre || dia < 1) return '';
+  return `${dia} de ${nombre}`;
+}
 
 export function puntos(n: number): string {
   return `${n} ${Math.abs(n) === 1 ? 'punto' : 'puntos'}`;

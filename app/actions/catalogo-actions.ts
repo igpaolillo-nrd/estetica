@@ -20,7 +20,6 @@ export type ClientaResumen = {
   id: string;
   nombre: string;
   telefono: string;
-  dni: string | null;
 };
 
 export type ClientaReciente = ClientaResumen & {
@@ -54,8 +53,8 @@ function revalidarCatalogo() {
   revalidatePath('/', 'layout');
 }
 
-function aResumen(c: ClientaResumen): ClientaResumen {
-  return { id: c.id, nombre: c.nombre, telefono: c.telefono, dni: c.dni };
+function aResumen(c: { id: string; nombre: string; telefono: string }): ClientaResumen {
+  return { id: c.id, nombre: c.nombre, telefono: c.telefono };
 }
 
 export async function listarServiciosAction(): Promise<Resultado<ServicioCatalogo[]>> {
@@ -177,7 +176,6 @@ export async function listarClientasRecientesAction(): Promise<Resultado<Clienta
         id: c.id,
         nombre: c.nombre,
         telefono: c.telefono,
-        dni: c.dni,
         ultimaVisita: c.ultimaVisita,
       }))
     );
@@ -187,7 +185,7 @@ export async function listarClientasRecientesAction(): Promise<Resultado<Clienta
 }
 
 /**
- * Búsqueda incremental por nombre (sin acentos), teléfono o DNI.
+ * Búsqueda incremental por nombre (sin acentos) o teléfono.
  * Menos de 2 caracteres devuelve vacío para no traer media base por tecla.
  */
 export async function buscarClientasAction(
@@ -210,9 +208,45 @@ function normalizarTelefono(valor: string): string {
   return (t.startsWith('+') ? '+' : '') + t.replace(/\D/g, '');
 }
 
+const DIAS_DEL_MES = [0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+function textoOpcional(valor: FormDataEntryValue | null, max: number, etiqueta: string): string | null {
+  const texto = String(valor ?? '').trim().replace(/\s+/g, ' ');
+  if (!texto) return null;
+  if (texto.length > max) throw new EntradaInvalida(`${etiqueta} es demasiado largo.`);
+  return texto;
+}
+
+function emailOpcional(valor: FormDataEntryValue | null): string | null {
+  const email = String(valor ?? '').trim().toLowerCase();
+  if (!email) return null;
+  if (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new EntradaInvalida('Revisá el email.');
+  }
+  return email;
+}
+
+/** Día y mes, los dos o ninguno. Febrero acepta 29: no guardamos el año. */
+function cumpleOpcional(
+  diaValor: FormDataEntryValue | null,
+  mesValor: FormDataEntryValue | null
+): { dia: number | null; mes: number | null } {
+  const diaTexto = String(diaValor ?? '').trim();
+  const mesTexto = String(mesValor ?? '').trim();
+  if (!diaTexto && !mesTexto) return { dia: null, mes: null };
+  if (!/^\d{1,2}$/.test(diaTexto) || !/^\d{1,2}$/.test(mesTexto)) {
+    throw new EntradaInvalida('Revisá el cumpleaños (día y mes).');
+  }
+  const dia = Number(diaTexto);
+  const mes = Number(mesTexto);
+  const tope = DIAS_DEL_MES[mes] ?? 0;
+  if (dia < 1 || dia > tope) throw new EntradaInvalida('Revisá el cumpleaños (día y mes).');
+  return { dia, mes };
+}
+
 /**
- * Alta rápida en el mostrador: nombre y teléfono obligatorios, DNI opcional.
- * Campos del form: `nombre`, `telefono`, `dni`.
+ * Alta rápida en el mostrador. Nombre y teléfono obligatorios.
+ * Barrio, cumpleaños (día y mes), tipo de piel y email son opcionales.
  */
 export async function crearClienteAction(
   formData: FormData
@@ -229,15 +263,19 @@ export async function crearClienteAction(
       throw new EntradaInvalida('Revisá el teléfono.');
     }
 
-    const dniCrudo = String(formData.get('dni') ?? '').replace(/[.\s-]/g, '');
-    if (dniCrudo && !/^\d{6,9}$/.test(dniCrudo)) {
-      throw new EntradaInvalida('Revisá el DNI (solo números).');
-    }
+    const barrio = textoOpcional(formData.get('barrio'), 80, 'El barrio');
+    const tipoPiel = textoOpcional(formData.get('tipo_piel'), 40, 'El tipo de piel');
+    const email = emailOpcional(formData.get('email'));
+    const cumple = cumpleOpcional(formData.get('cumple_dia'), formData.get('cumple_mes'));
 
     const clienta = await (await catalogoDeOperadora()).crearCliente({
       nombre,
       telefono,
-      dni: dniCrudo || null,
+      barrio,
+      cumple_dia: cumple.dia,
+      cumple_mes: cumple.mes,
+      tipo_piel: tipoPiel,
+      email,
     });
     revalidatePath('/clientas');
     return ok(aResumen(clienta));

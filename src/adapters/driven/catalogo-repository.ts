@@ -127,7 +127,7 @@ export class CatalogoRepository {
     const normalizado = parcial.trim();
     if (!normalizado) return [];
 
-    // RPC parametrizada: nombre (f_unaccent, índice GIN), teléfono y DNI.
+    // RPC parametrizada: nombre (f_unaccent, índice GIN) y teléfono.
     // El texto no se interpola en un filtro .or() de PostgREST.
     const { data, error } = await this.db.rpc('buscar_clientas', {
       p_parcial: normalizado,
@@ -138,7 +138,15 @@ export class CatalogoRepository {
     return data ?? [];
   }
 
-  async crearCliente(input: { nombre: string; telefono: string; dni?: string | null }) {
+  async crearCliente(input: {
+    nombre: string;
+    telefono: string;
+    barrio: string | null;
+    cumple_dia: number | null;
+    cumple_mes: number | null;
+    tipo_piel: string | null;
+    email: string | null;
+  }) {
     const { data, error } = await this.db
       .from('clientes')
       .insert(input)
@@ -177,18 +185,18 @@ export class CatalogoRepository {
 
     const { data: altas, error: errorAltas } = await this.db
       .from('clientes')
-      .select('id, nombre, telefono, dni')
+      .select('id, nombre, telefono')
       .order('created_at', { ascending: false })
       .limit(tope);
 
     if (errorAltas) throw new Error(`Error listando clientas recientes: ${errorAltas.message}`);
 
     const idsVisita = Array.from(new Set((visitas ?? []).map((v) => v.cliente_id)));
-    let deVisitas: { id: string; nombre: string; telefono: string; dni: string | null }[] = [];
+    let deVisitas: { id: string; nombre: string; telefono: string }[] = [];
     if (idsVisita.length > 0) {
       const { data, error: errorClientas } = await this.db
         .from('clientes')
-        .select('id, nombre, telefono, dni')
+        .select('id, nombre, telefono')
         .in('id', idsVisita);
       if (errorClientas) throw new Error(`Error listando clientas recientes: ${errorClientas.message}`);
       deVisitas = data ?? [];

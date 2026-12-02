@@ -14,9 +14,9 @@ const estado = vi.hoisted(() => ({
     id: string;
     nombre: string;
     telefono: string;
-    dni: string | null;
     ultimaVisita: string | null;
   }[],
+  creado: null as null | Record<string, unknown>,
 }));
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
@@ -70,6 +70,10 @@ vi.mock('@/adapters/driven/catalogo-repository', () => ({
     async listarClientasRecientes() {
       return estado.recientes;
     }
+    async crearCliente(input: Record<string, unknown>) {
+      estado.creado = input;
+      return { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', ...input };
+    }
   },
 }));
 
@@ -80,6 +84,7 @@ import {
   crearPremioAction,
   eliminarPremioAction,
   listarClientasRecientesAction,
+  crearClienteAction,
 } from './catalogo-actions';
 
 const SERVICIO = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
@@ -95,6 +100,7 @@ beforeEach(() => {
   estado.servicios = [];
   estado.premios = [];
   estado.recientes = [];
+  estado.creado = null;
 });
 
 describe('catálogo de servicios y premios', () => {
@@ -150,10 +156,57 @@ describe('catálogo de servicios y premios', () => {
 
   it('devuelve las recientes tal cual las armó el repositorio, sin nota', async () => {
     estado.recientes = [
-      { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', nombre: 'Ana', telefono: '111', dni: null, ultimaVisita: null },
+      { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', nombre: 'Ana', telefono: '111', ultimaVisita: null },
     ];
     const r = await listarClientasRecientesAction();
     expect(r).toEqual({ ok: true, data: estado.recientes });
     expect(JSON.stringify(r)).not.toContain('nota');
+    expect(JSON.stringify(r)).not.toContain('dni');
+  });
+});
+
+describe('alta de clienta', () => {
+  it('guarda barrio, cumpleaños, piel y email, y no pide DNI', async () => {
+    const r = await crearClienteAction(
+      datos({
+        nombre: 'Ana López',
+        telefono: '11 5555-0101',
+        barrio: ' Palermo ',
+        tipo_piel: 'mixta',
+        email: 'Ana@Ejemplo.com',
+        cumple_dia: '15',
+        cumple_mes: '3',
+      })
+    );
+    expect(r.ok).toBe(true);
+    expect(estado.creado).toEqual({
+      nombre: 'Ana López',
+      telefono: '1155550101',
+      barrio: 'Palermo',
+      tipo_piel: 'mixta',
+      email: 'ana@ejemplo.com',
+      cumple_dia: 15,
+      cumple_mes: 3,
+    });
+    expect(JSON.stringify(r)).not.toContain('dni');
+  });
+
+  it('rechaza cumpleaños a medias, el 31 de febrero y un email mal escrito', async () => {
+    const base = { nombre: 'Ana López', telefono: '1155550101' };
+    expect(await crearClienteAction(datos({ ...base, cumple_dia: '15' }))).toMatchObject({
+      ok: false,
+      error: 'Revisá el cumpleaños (día y mes).',
+    });
+    expect(await crearClienteAction(datos({ ...base, cumple_dia: '31', cumple_mes: '2' }))).toMatchObject({
+      ok: false,
+      error: 'Revisá el cumpleaños (día y mes).',
+    });
+    expect(await crearClienteAction(datos({ ...base, cumple_dia: '29', cumple_mes: '2' }))).toMatchObject({
+      ok: true,
+    });
+    expect(await crearClienteAction(datos({ ...base, email: 'ana@' }))).toMatchObject({
+      ok: false,
+      error: 'Revisá el email.',
+    });
   });
 });

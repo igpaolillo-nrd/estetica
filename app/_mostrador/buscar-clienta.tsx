@@ -20,15 +20,11 @@ type Busqueda =
   | { estado: 'error'; mensaje: string };
 
 /** Lo tipeado en la búsqueda precarga el campo que corresponde del alta. */
-function precarga(texto: string): { nombre: string; telefono: string; dni: string } {
+function precarga(texto: string): { nombre: string; telefono: string } {
   const t = texto.trim();
   const digitos = t.replace(/[\s.\-+]/g, '');
-  if (/^\d+$/.test(digitos)) {
-    return digitos.length >= 9
-      ? { nombre: '', telefono: t, dni: '' }
-      : { nombre: '', telefono: '', dni: digitos };
-  }
-  return { nombre: t, telefono: '', dni: '' };
+  if (/^\d+$/.test(digitos)) return { nombre: '', telefono: t };
+  return { nombre: t, telefono: '' };
 }
 
 /** Buscador por nombre, teléfono o DNI, con las últimas clientas a la vista. */
@@ -99,7 +95,7 @@ export function BuscarClienta({
           type="search"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          placeholder="Nombre, teléfono o DNI"
+          placeholder="Nombre o teléfono"
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
@@ -128,7 +124,6 @@ export function BuscarClienta({
                     <br />
                     <span className="detalle">
                       Tel. {c.telefono}
-                      {c.dni ? ` · DNI ${c.dni}` : ''}
                     </span>
                   </span>
                   <span aria-hidden="true">›</span>
@@ -236,16 +231,39 @@ export function AltaRapida({
       </label>
       <label className="campo">
         <span>
-          DNI <span className="ayuda">(opcional)</span>
+          Email <span className="ayuda">(opcional)</span>
+        </span>
+        <input name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" maxLength={120} />
+      </label>
+      <label className="campo">
+        <span>
+          Barrio <span className="ayuda">(opcional)</span>
+        </span>
+        <input name="barrio" autoComplete="off" autoCapitalize="words" maxLength={80} />
+      </label>
+      <p className="suave" style={{ margin: 0 }}>
+        Cumpleaños, sin el año <span className="ayuda">(opcional)</span>
+      </p>
+      <div className="fila">
+        <label className="campo">
+          Día
+          <input name="cumple_dia" inputMode="numeric" pattern="[0-9]*" autoComplete="off" maxLength={2} />
+        </label>
+        <label className="campo">
+          Mes
+          <input name="cumple_mes" inputMode="numeric" pattern="[0-9]*" autoComplete="off" maxLength={2} />
+        </label>
+      </div>
+      <label className="campo">
+        <span>
+          Tipo de piel <span className="ayuda">(opcional)</span>
         </span>
         <input
-          name="dni"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
+          name="tipo_piel"
           autoComplete="off"
-          defaultValue={inicial.dni}
-          maxLength={12}
+          autoCapitalize="sentences"
+          maxLength={40}
+          placeholder="Seca, mixta, grasa…"
         />
       </label>
 

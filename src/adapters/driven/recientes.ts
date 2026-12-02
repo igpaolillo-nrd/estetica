@@ -8,12 +8,11 @@ export type ClientaReciente = {
   id: string;
   nombre: string;
   telefono: string;
-  dni: string | null;
   /** ISO de la visita más nueva. Null si todavía no se la atendió. */
   ultimaVisita: string | null;
 };
 
-type Fila = { id: string; nombre: string; telefono: string; dni: string | null };
+type Fila = { id: string; nombre: string; telefono: string };
 
 export function ordenarRecientes(
   visitas: { clienteId: string; cuando: string }[],
@@ -34,7 +33,6 @@ export function ordenarRecientes(
       id: clienta.id,
       nombre: clienta.nombre,
       telefono: clienta.telefono,
-      dni: clienta.dni,
       ultimaVisita: visita.cuando,
     });
     if (salida.length >= limite) return salida;
@@ -47,7 +45,6 @@ export function ordenarRecientes(
       id: alta.id,
       nombre: alta.nombre,
       telefono: alta.telefono,
-      dni: alta.dni,
       ultimaVisita: null,
     });
     if (salida.length >= limite) break;

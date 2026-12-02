@@ -21,7 +21,11 @@ const ficha = {
   id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
   nombre: 'Ana López',
   telefono: '1112345678',
-  dni: null,
+  barrio: 'Palermo',
+  cumpleDia: 15,
+  cumpleMes: 3,
+  tipoPiel: 'mixta',
+  email: 'ana@ejemplo.com',
   saldo: 10,
 };
 
@@ -34,7 +38,6 @@ describe('mostrador, marcado inicial', () => {
             id: ficha.id,
             nombre: 'Ana López',
             telefono: '1112345678',
-            dni: null,
             ultimaVisita: '2026-11-30T18:00:00Z',
           },
         ]}
@@ -109,12 +112,17 @@ describe('mostrador, marcado inicial', () => {
     expect(html).toContain('Volver al mostrador');
     expect(html).toContain('href="/"');
     expect(html.indexOf('Volver al mostrador')).toBeLessThan(html.indexOf('Ana López'));
+    expect(html).toContain('Barrio Palermo');
+    expect(html).toContain('Cumple 15 de marzo');
+    expect(html).toContain('Piel mixta');
+    expect(html).toContain('ana@ejemplo.com');
+    expect(html).not.toContain('DNI');
   });
 
-  it('el alta de clienta vuelve al mostrador y pide teclado de teléfono y de DNI', () => {
+  it('el alta pide teclado de teléfono, email y cumpleaños, y no pide DNI', () => {
     const html = renderToStaticMarkup(
       <AltaRapida
-        inicial={{ nombre: '', telefono: '', dni: '' }}
+        inicial={{ nombre: '', telefono: '' }}
         onCancelar={() => undefined}
         onCreada={() => undefined}
       />
@@ -122,7 +130,13 @@ describe('mostrador, marcado inicial', () => {
     expect(html.indexOf('Volver al mostrador')).toBeLessThan(html.indexOf('Teléfono'));
     expect(html).toContain('type="tel"');
     expect(html).toMatch(/inputMode="tel"/i);
-    expect(html).toMatch(/inputMode="numeric"/i);
-    expect(html).toContain('pattern="[0-9]*"');
+    expect(html).toContain('type="email"');
+    expect(html).toMatch(/inputMode="email"/i);
+    expect(html).toContain('name="barrio"');
+    expect(html).toContain('name="cumple_dia"');
+    expect(html).toContain('name="cumple_mes"');
+    expect(html).toContain('name="tipo_piel"');
+    expect(html).not.toContain('name="dni"');
+    expect(html).not.toContain('DNI');
   });
 });
