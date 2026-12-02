@@ -6,8 +6,10 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import {
   buscarClientasAction,
   crearClienteAction,
+  type ClientaReciente,
   type ClientaResumen,
 } from '../actions/catalogo-actions';
+import { cuando } from './formato';
 
 const ESPERA_MS = 300;
 
@@ -18,19 +20,27 @@ type Busqueda =
   | { estado: 'error'; mensaje: string };
 
 /** Lo tipeado en la búsqueda precarga el campo que corresponde del alta. */
-function precarga(texto: string): { nombre: string; telefono: string; dni: string } {
+function precarga(texto: string): { nombre: string; telefono: string } {
   const t = texto.trim();
   const digitos = t.replace(/[\s.\-+]/g, '');
-  if (/^\d+$/.test(digitos)) {
-    return digitos.length >= 9
-      ? { nombre: '', telefono: t, dni: '' }
-      : { nombre: '', telefono: '', dni: digitos };
-  }
-  return { nombre: t, telefono: '', dni: '' };
+  if (/^\d+$/.test(digitos)) return { nombre: '', telefono: t };
+  return { nombre: t, telefono: '' };
 }
 
-/** Buscador por nombre, teléfono o DNI, con alta rápida si no aparece. */
-export function BuscarClienta() {
+/** Buscador por nombre, teléfono o DNI, con las últimas clientas a la vista. */
+export function BuscarClienta({
+  recientes,
+  errorRecientes,
+  errorCatalogo,
+  hayServicios,
+  hayPremios,
+}: {
+  recientes: ClientaReciente[];
+  errorRecientes: string | null;
+  errorCatalogo: string | null;
+  hayServicios: boolean;
+  hayPremios: boolean;
+}) {
   const router = useRouter();
   const [texto, setTexto] = useState('');
   const [busqueda, setBusqueda] = useState<Busqueda>({ estado: 'inicial' });
@@ -63,20 +73,33 @@ export function BuscarClienta() {
     );
   }
 
+  const mostrandoBusqueda = busqueda.estado !== 'inicial';
+
   return (
     <div className="pila">
+      {errorCatalogo && (
+        <p className="mensaje error" role="alert">
+          {errorCatalogo}
+        </p>
+      )}
+      {!errorCatalogo && !hayServicios && (
+        <p className="mensaje aviso">Para anotar una visita, primero cargá un servicio.</p>
+      )}
+      {!errorCatalogo && hayServicios && !hayPremios && (
+        <p className="mensaje aviso">Todavía no hay premios. Podés cargar uno cuando quieras.</p>
+      )}
+
       <label className="campo">
         Buscar clienta
         <input
           type="search"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          placeholder="Nombre, teléfono o DNI"
+          placeholder="Nombre o teléfono"
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="search"
-          autoFocus
         />
       </label>
 
@@ -101,7 +124,6 @@ export function BuscarClienta() {
                     <br />
                     <span className="detalle">
                       Tel. {c.telefono}
-                      {c.dni ? ` · DNI ${c.dni}` : ''}
                     </span>
                   </span>
                   <span aria-hidden="true">›</span>
@@ -111,6 +133,36 @@ export function BuscarClienta() {
           </ul>
         ))}
 
+      {!mostrandoBusqueda && (
+        <section className="pila">
+          <h2>Últimas clientas</h2>
+          {errorRecientes && (
+            <p className="mensaje error" role="alert">
+              {errorRecientes}
+            </p>
+          )}
+          {!errorRecientes && recientes.length === 0 && (
+            <p className="suave" style={{ margin: 0 }}>
+              Cuando des de alta a alguien, queda acá.
+            </p>
+          )}
+          {recientes.map((c) => (
+            <Link key={c.id} href={`/clientas/${c.id}`} className="opcion">
+              <span>
+                <span className="nombre">{c.nombre}</span>
+                <br />
+                <span className="detalle">
+                  Tel. {c.telefono}
+                  {' · '}
+                  {c.ultimaVisita ? cuando(c.ultimaVisita) : 'Sin visita'}
+                </span>
+              </span>
+              <span aria-hidden="true">›</span>
+            </Link>
+          ))}
+        </section>
+      )}
+
       <button
         type="button"
         className={busqueda.estado === 'listo' && busqueda.clientas.length === 0 ? 'boton' : 'boton secundario'}
@@ -118,11 +170,14 @@ export function BuscarClienta() {
       >
         + Nueva clienta
       </button>
+      <Link href="/catalogo" className="boton secundario">
+        Servicios y premios
+      </Link>
     </div>
   );
 }
 
-function AltaRapida({
+export function AltaRapida({
   inicial,
   onCancelar,
   onCreada,
@@ -144,6 +199,9 @@ function AltaRapida({
 
   return (
     <form action={guardar} className="pila">
+      <button type="button" className="boton secundario" onClick={onCancelar} disabled={guardando}>
+        Volver al mostrador
+      </button>
       <h1>Nueva clienta</h1>
       <label className="campo">
         Nombre y apellido
@@ -164,8 +222,8 @@ function AltaRapida({
           name="telefono"
           type="tel"
           inputMode="tel"
+          autoComplete="tel"
           defaultValue={inicial.telefono}
-          autoComplete="off"
           required
           maxLength={20}
           autoFocus={Boolean(inicial.nombre) && !inicial.telefono}
@@ -173,9 +231,40 @@ function AltaRapida({
       </label>
       <label className="campo">
         <span>
-          DNI <span className="ayuda">(opcional)</span>
+          Email <span className="ayuda">(opcional)</span>
         </span>
-        <input name="dni" inputMode="numeric" defaultValue={inicial.dni} autoComplete="off" maxLength={12} />
+        <input name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" maxLength={120} />
+      </label>
+      <label className="campo">
+        <span>
+          Barrio <span className="ayuda">(opcional)</span>
+        </span>
+        <input name="barrio" autoComplete="off" autoCapitalize="words" maxLength={80} />
+      </label>
+      <p className="suave" style={{ margin: 0 }}>
+        Cumpleaños, sin el año <span className="ayuda">(opcional)</span>
+      </p>
+      <div className="fila">
+        <label className="campo">
+          Día
+          <input name="cumple_dia" inputMode="numeric" pattern="[0-9]*" autoComplete="off" maxLength={2} />
+        </label>
+        <label className="campo">
+          Mes
+          <input name="cumple_mes" inputMode="numeric" pattern="[0-9]*" autoComplete="off" maxLength={2} />
+        </label>
+      </div>
+      <label className="campo">
+        <span>
+          Tipo de piel <span className="ayuda">(opcional)</span>
+        </span>
+        <input
+          name="tipo_piel"
+          autoComplete="off"
+          autoCapitalize="sentences"
+          maxLength={40}
+          placeholder="Seca, mixta, grasa…"
+        />
       </label>
 
       {error && (
@@ -186,9 +275,6 @@ function AltaRapida({
 
       <button type="submit" className="boton" disabled={guardando}>
         {guardando ? 'Guardando…' : 'Guardar y abrir ficha'}
-      </button>
-      <button type="button" className="boton secundario" onClick={onCancelar} disabled={guardando}>
-        Volver a buscar
       </button>
     </form>
   );

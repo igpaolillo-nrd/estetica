@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import { obtenerFichaClientaAction } from '../../actions/puntos-actions';
 import { listarServiciosAction, listarPremiosAction } from '../../actions/catalogo-actions';
 import { Encabezado } from '../../_mostrador/encabezado';
 import { FichaMostrador } from '../../_mostrador/ficha-mostrador';
+import { VolverAlMostrador } from '../../_mostrador/volver-mostrador';
 
 /**
  * Ficha de mostrador: datos básicos y saldo (SUM en SQL), y desde acá visita o
@@ -25,9 +25,7 @@ export default async function FichaPage({ params }: { params: { id: string } }) 
           <p className="mensaje error" role="alert">
             {ficha.error}
           </p>
-          <Link href="/" className="boton">
-            Volver a buscar
-          </Link>
+          <VolverAlMostrador />
         </div>
       )}
     </main>

@@ -1,5 +1,6 @@
 import { SupabaseClient } from '@supabase/supabase-js';
 import { Database } from '@/lib/supabase/database.types';
+import { ordenarRecientes, type ClientaReciente } from './recientes';
 
 /**
  * CRUD pragmático para catálogos (servicios, premios) y búsqueda de clientas.
@@ -126,7 +127,7 @@ export class CatalogoRepository {
     const normalizado = parcial.trim();
     if (!normalizado) return [];
 
-    // RPC parametrizada: nombre (f_unaccent, índice GIN), teléfono y DNI.
+    // RPC parametrizada: nombre (f_unaccent, índice GIN) y teléfono.
     // El texto no se interpola en un filtro .or() de PostgREST.
     const { data, error } = await this.db.rpc('buscar_clientas', {
       p_parcial: normalizado,
@@ -137,7 +138,15 @@ export class CatalogoRepository {
     return data ?? [];
   }
 
-  async crearCliente(input: { nombre: string; telefono: string; dni?: string | null }) {
+  async crearCliente(input: {
+    nombre: string;
+    telefono: string;
+    barrio: string | null;
+    cumple_dia: number | null;
+    cumple_mes: number | null;
+    tipo_piel: string | null;
+    email: string | null;
+  }) {
     const { data, error } = await this.db
       .from('clientes')
       .insert(input)
@@ -157,5 +166,47 @@ export class CatalogoRepository {
 
     if (error) throw new Error(`Error obteniendo clienta: ${error.message}`);
     return data;
+  }
+
+  /**
+   * Inicio del mostrador. No trae `nota`.
+   * Visitas más nuevas primero (una por clienta) y, si faltan, altas recientes.
+   */
+  async listarClientasRecientes(limite = 8): Promise<ClientaReciente[]> {
+    const tope = Math.min(Math.max(limite, 1), 20);
+
+    const { data: visitas, error } = await this.db
+      .from('visitas')
+      .select('cliente_id, created_at')
+      .order('created_at', { ascending: false })
+      .limit(tope * 5);
+
+    if (error) throw new Error(`Error listando visitas recientes: ${error.message}`);
+
+    const { data: altas, error: errorAltas } = await this.db
+      .from('clientes')
+      .select('id, nombre, telefono')
+      .order('created_at', { ascending: false })
+      .limit(tope);
+
+    if (errorAltas) throw new Error(`Error listando clientas recientes: ${errorAltas.message}`);
+
+    const idsVisita = Array.from(new Set((visitas ?? []).map((v) => v.cliente_id)));
+    let deVisitas: { id: string; nombre: string; telefono: string }[] = [];
+    if (idsVisita.length > 0) {
+      const { data, error: errorClientas } = await this.db
+        .from('clientes')
+        .select('id, nombre, telefono')
+        .in('id', idsVisita);
+      if (errorClientas) throw new Error(`Error listando clientas recientes: ${errorClientas.message}`);
+      deVisitas = data ?? [];
+    }
+
+    return ordenarRecientes(
+      (visitas ?? []).map((v) => ({ clienteId: v.cliente_id, cuando: v.created_at })),
+      deVisitas,
+      altas ?? [],
+      tope
+    );
   }
 }

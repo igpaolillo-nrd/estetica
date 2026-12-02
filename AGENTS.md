@@ -21,7 +21,7 @@ MVP de sistema de fidelización por puntos para un centro de estética (PyME, Ar
 - **Hexagonal con núcleo chico:** solo el ledger de puntos y sus invariantes viven en el hexágono. Todo lo demás es CRUD pragmático.
 - `src/domain/` — dominio puro. **CERO imports de Supabase/Next.** Contiene `Visita`, `LedgerEntry`, value objects, operaciones (`registrarVisita`, `canjearPremio`, `deshacerUltimaAccion`) y puertos (`LedgerRepository`, `CalendarPort`, `NotificationPort`).
 - `src/adapters/driven/` — implementaciones Supabase (`SupabaseLedgerRepository`, `CatalogoRepository`) y stubs externos (`CalendarStub`, `NotificationStub`).
-- `app/actions/` — Server Actions de Next.js (mostrador conectado; CRUD de catálogo aún stub). Devuelven `Resultado<T>`; sesión resuelta solo en `contexto.ts`. Son el seam de entrada; **NO construir UI/presentación aquí** salvo indicación explícita.
+- `app/actions/` — Server Actions de Next.js (mostrador y catálogo conectados). Devuelven `Resultado<T>`; sesión resuelta solo en `contexto.ts`. Son el seam de entrada; **NO construir UI/presentación aquí** salvo indicación explícita.
 - Catálogos, búsqueda de clientas y lecturas pragmáticas **NO pasan por el hexágono**: queries directas, sin casos de uso ni DTOs ceremoniales.
 
 ## Invariantes del dominio

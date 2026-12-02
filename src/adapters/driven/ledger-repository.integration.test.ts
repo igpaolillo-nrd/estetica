@@ -715,7 +715,7 @@ describe('Capa SQL del ledger (integración)', () => {
     }
   });
 
-  it('buscar_clientas ignora acentos y también matchea teléfono y DNI, usando el GIN', async () => {
+  it('buscar_clientas ignora acentos y también matchea teléfono, sin usar el DNI, y usa el GIN', async () => {
     await pool.query(
       `INSERT INTO clientes (id, nombre, telefono, dni) VALUES
         ($1, 'María Pérez', '11-5555-0101', '30111222'),
@@ -736,7 +736,7 @@ describe('Capa SQL del ledger (integración)', () => {
     expect(porTelefono.rows.map((r) => r.nombre)).toEqual(['José Álvarez']);
 
     const porDni = await pool.query(`SELECT nombre FROM buscar_clientas('30111222', 10)`);
-    expect(porDni.rows.map((r) => r.nombre)).toEqual(['María Pérez']);
+    expect(porDni.rows).toHaveLength(0);
 
     const inyeccion = await pool.query(
       `SELECT nombre FROM buscar_clientas($1, 10)`,
@@ -752,6 +752,7 @@ describe('Capa SQL del ledger (integración)', () => {
     );
     expect(def.rows[0].src).toContain('lower(f_unaccent(c.nombre)) LIKE v_pattern');
     expect(def.rows[0].src).toContain('UNION');
+    expect(def.rows[0].src).not.toContain('c.dni');
     expect((def.rows[0].proconfig as string[]).join(' ')).toMatch(/force_custom_plan/);
 
     await pool.query('ANALYZE clientes');
@@ -770,10 +771,6 @@ describe('Capa SQL del ledger (integración)', () => {
             SELECT c.*
             FROM clientes c
             WHERE c.telefono ILIKE $1
-            UNION
-            SELECT c.*
-            FROM clientes c
-            WHERE c.dni ILIKE $1
           ) e
           ORDER BY e.nombre
           LIMIT 10

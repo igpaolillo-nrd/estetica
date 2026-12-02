@@ -15,6 +15,11 @@ export type Database = {
           nombre: string;
           telefono: string;
           dni: string | null;
+          barrio: string | null;
+          cumple_dia: number | null;
+          cumple_mes: number | null;
+          tipo_piel: string | null;
+          email: string | null;
           created_at: string;
         };
         Insert: {
@@ -22,6 +27,11 @@ export type Database = {
           nombre: string;
           telefono: string;
           dni?: string | null;
+          barrio?: string | null;
+          cumple_dia?: number | null;
+          cumple_mes?: number | null;
+          tipo_piel?: string | null;
+          email?: string | null;
           created_at?: string;
         };
         Update: {
@@ -29,6 +39,11 @@ export type Database = {
           nombre?: string;
           telefono?: string;
           dni?: string | null;
+          barrio?: string | null;
+          cumple_dia?: number | null;
+          cumple_mes?: number | null;
+          tipo_piel?: string | null;
+          email?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -211,6 +226,11 @@ export type Database = {
           nombre: string;
           telefono: string;
           dni: string | null;
+          barrio: string | null;
+          cumple_dia: number | null;
+          cumple_mes: number | null;
+          tipo_piel: string | null;
+          email: string | null;
           created_at: string;
         }[];
       };

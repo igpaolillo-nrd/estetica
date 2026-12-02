@@ -11,7 +11,16 @@ const estado = vi.hoisted(() => ({
   operadorId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' as string | null,
   servicios: [] as { id: string; nombre: string; puntos_default: number; activo: boolean }[],
   premios: [] as { id: string; nombre: string; costo_puntos: number; activo: boolean }[],
-  clientes: [] as { id: string; nombre: string; telefono: string; dni: string | null }[],
+  clientes: [] as {
+    id: string;
+    nombre: string;
+    telefono: string;
+    barrio: string | null;
+    cumple_dia: number | null;
+    cumple_mes: number | null;
+    tipo_piel: string | null;
+    email: string | null;
+  }[],
   visitas: [] as { visita: any; entradas: any[] }[],
   entradas: [] as any[],
 }));
@@ -95,7 +104,18 @@ beforeEach(() => {
     { id: S_INACTIVO, nombre: 'Viejo', puntos_default: 99, activo: false },
   ];
   estado.premios = [{ id: PREMIO, nombre: 'Mascarilla', costo_puntos: 30, activo: true }];
-  estado.clientes = [{ id: CLIENTA, nombre: 'Rosa', telefono: '1155550000', dni: null }];
+  estado.clientes = [
+    {
+      id: CLIENTA,
+      nombre: 'Rosa',
+      telefono: '1155550000',
+      barrio: 'Palermo',
+      cumple_dia: 15,
+      cumple_mes: 3,
+      tipo_piel: 'mixta',
+      email: 'rosa@ejemplo.com',
+    },
+  ];
   estado.visitas = [];
   estado.entradas = [];
 });
@@ -168,8 +188,20 @@ describe('Server Actions de puntos', () => {
     const r = await obtenerFichaClientaAction(CLIENTA);
     expect(r).toEqual({
       ok: true,
-      data: { id: CLIENTA, nombre: 'Rosa', telefono: '1155550000', dni: null, saldo: 0 },
+      data: {
+        id: CLIENTA,
+        nombre: 'Rosa',
+        telefono: '1155550000',
+        barrio: 'Palermo',
+        cumpleDia: 15,
+        cumpleMes: 3,
+        tipoPiel: 'mixta',
+        email: 'rosa@ejemplo.com',
+        saldo: 0,
+      },
     });
+    expect(JSON.stringify(r)).not.toContain('dni');
+    expect(JSON.stringify(r)).not.toContain('nota');
 
     estado.operadorId = null;
     expect(await obtenerFichaClientaAction(CLIENTA)).toEqual({

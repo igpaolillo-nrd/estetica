@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { cuando, puntos } from './formato';
+import { cuando, cumple, puntos } from './formato';
 
 describe('puntos', () => {
   it('singular, plural y negativos', () => {
@@ -7,6 +7,14 @@ describe('puntos', () => {
     expect(puntos(0)).toBe('0 puntos');
     expect(puntos(-1)).toBe('-1 punto');
     expect(puntos(70)).toBe('70 puntos');
+  });
+});
+
+describe('cumple', () => {
+  it('dice el día y el mes, sin año', () => {
+    expect(cumple(15, 3)).toBe('15 de marzo');
+    expect(cumple(1, 1)).toBe('1 de enero');
+    expect(cumple(29, 2)).toBe('29 de febrero');
   });
 });
 

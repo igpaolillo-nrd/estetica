@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { registrarVisitaAction } from '../actions/puntos-actions';
 import type { Resultado } from '../actions/resultado';
@@ -30,11 +31,17 @@ export function RegistrarVisita({
   const [guardando, iniciar] = useTransition();
 
   if (!servicios.ok || servicios.data.length === 0) {
+    const vacio = servicios.ok;
     return (
       <div className="pila">
-        <p className="mensaje error" role="alert">
-          {servicios.ok ? 'No hay servicios activos cargados.' : servicios.error}
+        <p className={vacio ? 'mensaje aviso' : 'mensaje error'} role={vacio ? undefined : 'alert'}>
+          {vacio ? 'No hay servicios cargados. Agregá al menos uno para anotar la visita.' : servicios.error}
         </p>
+        {vacio && (
+          <Link href="/catalogo" className="boton">
+            Cargar servicios
+          </Link>
+        )}
         <button type="button" className="boton secundario" onClick={onCancelar}>
           Volver
         </button>

@@ -59,7 +59,11 @@ export type FichaClienta = {
   id: string;
   nombre: string;
   telefono: string;
-  dni: string | null;
+  barrio: string | null;
+  cumpleDia: number | null;
+  cumpleMes: number | null;
+  tipoPiel: string | null;
+  email: string | null;
   saldo: number;
 };
 
@@ -83,7 +87,11 @@ export async function obtenerFichaClientaAction(
       id: clienta.id,
       nombre: clienta.nombre,
       telefono: clienta.telefono,
-      dni: clienta.dni,
+      barrio: clienta.barrio,
+      cumpleDia: clienta.cumple_dia,
+      cumpleMes: clienta.cumple_mes,
+      tipoPiel: clienta.tipo_piel,
+      email: clienta.email,
       saldo,
     });
   } catch (e) {
